@@ -57,7 +57,7 @@ class GroupService(
 
         if (groupUser.isEmpty()) throw ForbiddenException("Insufficient permission to access to this group")
 
-        val group = groupUser[0].group ?: throw NotFoundException("Group not found")
+        val group = groupUser[0].group 
 
         val features = groupFeatureRepository.findByGroupId(group.id)
         return GroupMapper.toResponseDto(group, features)
@@ -124,7 +124,7 @@ class GroupService(
         val existing = groupRepository.findById(groupId)
             .orElseThrow { NotFoundException("Group with id $groupId not found") }
 
-        if (existing.group_owner != passport.userId.toLong()) {
+        if (existing.group_owner != passport.userId) {
             throw ForbiddenException("You are not the owner of this group")
         }
 

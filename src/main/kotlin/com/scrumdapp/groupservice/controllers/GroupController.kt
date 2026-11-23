@@ -8,9 +8,8 @@ import com.scrumdapp.groupservice.dto.UpdateGroupDto
 import com.scrumdapp.groupservice.dto.UpdateGroupUserDto
 import com.scrumdapp.groupservice.exceptions.BadRequestException
 import com.scrumdapp.groupservice.exceptions.ForbiddenException
-import com.scrumdapp.groupservice.exceptions.ServerException
 import com.scrumdapp.groupservice.services.GroupService
-import com.scrumdapp.passportplugin.annotations.Passport
+import com.scrumdapp.passportplugin.annotations.passportController.Passport
 import com.scrumdapp.passportplugin.jwt.PassportContent
 import jakarta.validation.Valid
 import org.springframework.http.HttpStatus
@@ -26,7 +25,7 @@ class GroupController(
     fun getAll(
         @Passport passport: PassportContent
     ): List<PartialGroupResponseDto> {
-        return groupService.getAllPartial(passport.userId.toLong())
+        return groupService.getAllPartial(passport.userId)
     }
 
     @GetMapping("/{id}")
@@ -34,7 +33,7 @@ class GroupController(
         @PathVariable id: Long,
         @Passport passport: PassportContent
     ): GroupResponseDto {
-        return groupService.getById(id, passport.userId.toLong())
+        return groupService.getById(id, passport.userId)
     }
 
     // Generally only used for the creation of passports
@@ -52,7 +51,7 @@ class GroupController(
         @Valid @RequestBody dto: CreateGroupDto,
         @Passport passport: PassportContent
     ): GroupResponseDto {
-        val created = groupService.create(dto, passport.userId.toLong())
+        val created = groupService.create(dto, passport.userId)
         return created
     }
 
@@ -62,10 +61,10 @@ class GroupController(
         @Valid @RequestBody dto: UpdateGroupDto,
         @Passport passport: PassportContent
     ): GroupResponseDto {
-        val roles = passport.roles ?: throw ServerException("No roles found")
+        val roles = passport.roles
         if (dto.name != null && !roles.contains("COACH")) throw ForbiddenException("You cannot change the groups name")
         if (dto.is_active != null && !roles.contains("COACH")) throw ForbiddenException("You cannot change the groups active state")
-        return groupService.update(groupId, dto, passport.userId.toLong())
+        return groupService.update(groupId, dto, passport.userId)
     }
 
     @PostMapping("/{groupId}/users")
@@ -76,7 +75,7 @@ class GroupController(
     ): GroupResponseDto {
         if (token == null) throw BadRequestException("Verification token must be provided")
 
-        return groupService.addUser(groupId, passport.userId.toLong(), token)
+        return groupService.addUser(groupId, passport.userId, token)
     }
 
     @GetMapping("/{groupId}/users")
@@ -84,7 +83,7 @@ class GroupController(
         @PathVariable groupId: Long,
         @Passport passport: PassportContent
     ): List<PartialUserDto> {
-        return groupService.getPartialUsers(groupId, passport.userId.toLong())
+        return groupService.getPartialUsers(groupId, passport.userId)
     }
 
     @PatchMapping("/{groupId}/users/{userId}")
@@ -95,7 +94,7 @@ class GroupController(
         @RequestBody @Valid updateUserBody: UpdateGroupUserDto,
         @Passport passport: PassportContent
     ) {
-        if (passport.userGroups?.none { it == groupId.toInt() } ?: true) {
+        if (passport.userGroups.none { it == groupId }) {
             throw ForbiddenException("You can't access this group")
         }
 
