@@ -5,6 +5,7 @@ build/
 gradle.properties
 !**/src/main/**/build/
 !**/src/test/**/build/
+**/*.local
 
 ### STS ###
 .apt_generated
