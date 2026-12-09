@@ -16,6 +16,9 @@ import com.scrumdapp.groupservice.exceptions.ForbiddenException
 import org.springframework.stereotype.Service
 import com.scrumdapp.groupservice.repositories.GroupFeatureRepository
 import com.scrumdapp.passportplugin.jwt.PassportContent
+import com.scrumdapp.pkgs.kafka.KafkaService
+import com.scrumdapp.pkgs.kafka.messages.groups.GroupUserAddedV1
+import com.scrumdapp.pkgs.kafka.messages.groups.GroupUserUpdatedV1
 import org.slf4j.LoggerFactory
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.oauth2.jwt.Jwt
@@ -27,6 +30,7 @@ class GroupService(
     private val groupFeatureRepository: GroupFeatureRepository,
     private val userRequestService: UserRequestService,
     private val inviteRequestService: InviteRequestService,
+    private val kafkaService: KafkaService
 ) {
 
     private val logger = LoggerFactory.getLogger(this.javaClass)
@@ -104,8 +108,9 @@ class GroupService(
                 this.group = group
             }
             groupUsersRepository.save(groupUser)
+            kafkaService.send(GroupUserAddedV1(groupId, userId, groupUser.isGhost, false))
         }
-        
+
         return GroupMapper.toResponseDto(group)
     }
 
@@ -118,6 +123,7 @@ class GroupService(
         }
 
         groupUsersRepository.save(groupUser)
+        kafkaService.send(GroupUserUpdatedV1(groupId, userId, groupUser.isGhost))
     }
 
     fun deactivate(groupId: Long, passport: PassportContent): Boolean {
