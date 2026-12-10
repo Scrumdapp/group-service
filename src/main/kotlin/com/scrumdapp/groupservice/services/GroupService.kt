@@ -88,11 +88,14 @@ class GroupService(
     fun addGroupUser(groupId: Long, userId: Long): GroupResponseDto {
         val group = groupRepository.findById(groupId)
             .orElseThrow { NotFoundException("Group with id $groupId not found") }
-        val groupUser = GroupUsers().apply {
-            this.userId = userId
-            this.group = group
+
+        if (groupUsersRepository.existsByGroupIdAndUserId(group.id, userId)) {
+            val groupUser = GroupUsers().apply {
+                this.userId = userId
+                this.group = group
+            }
+            groupUsersRepository.save(groupUser)
         }
-        groupUsersRepository.save(groupUser)
         return GroupMapper.toResponseDto(group)
     }
 
