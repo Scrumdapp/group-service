@@ -31,6 +31,7 @@ class SecurityConfig(
                 it.requestMatchers(HttpMethod.POST, "/groups/{groupId}/users").hasAnyAuthority("STUDENT","COACH")
                 it.requestMatchers(HttpMethod.PATCH, "/groups/{groupId}/users/{userId}").hasAnyAuthority("STUDENT","COACH")
                 it.requestMatchers("/groups/**").hasAuthority("COACH")
+                it.requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
             }
             .exceptionHandling {
                 it.authenticationEntryPoint { _, response, _ ->
