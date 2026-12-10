@@ -15,7 +15,6 @@ import com.scrumdapp.groupservice.exceptions.ForbiddenException
 import org.springframework.stereotype.Service
 import com.scrumdapp.groupservice.repositories.GroupFeatureRepository
 import com.scrumdapp.passportplugin.jwt.PassportContent
-import org.slf4j.LoggerFactory
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.oauth2.jwt.Jwt
 
@@ -25,10 +24,7 @@ class GroupService(
     private val groupUsersRepository: GroupUsersRepository,
     private val groupFeatureRepository: GroupFeatureRepository,
     private val userRequestService: UserRequestService,
-    private val inviteRequestService: InviteRequestService,
 ) {
-
-    private val logger = LoggerFactory.getLogger(this.javaClass)
 
     fun getAll(userId: Long): List<GroupResponseDto> {
         return groupUsersRepository.findByUserId(userId)
@@ -127,12 +123,6 @@ class GroupService(
         groupRepository.save(existing)
 
         return true
-    }
-
-    private fun validateInviteSafetyToken(safetyCode: String): Boolean {
-        val jwt = SecurityContextHolder.getContext().authentication?.principal as? Jwt
-            ?: throw IllegalStateException("Auth principal couldn't be found or isn't a valid jwt.")
-        return inviteRequestService.validateInviteSafetyToken(jwt, safetyCode).valid
     }
 
     private fun fetchUsernames(ids: List<Long>): List<PartialUser> {
