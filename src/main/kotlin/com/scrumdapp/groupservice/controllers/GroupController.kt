@@ -67,17 +67,6 @@ class GroupController(
         return groupService.update(groupId, dto, passport.userId)
     }
 
-    @PostMapping("/{groupId}/users")
-    fun addUser(
-        @PathVariable groupId: Long,
-        @RequestParam(required = false) token: String?,
-        @Passport passport: PassportContent
-    ): GroupResponseDto {
-        if (token == null) throw BadRequestException("Verification token must be provided")
-
-        return groupService.addUser(groupId, passport.userId, token)
-    }
-
     @GetMapping("/{groupId}/users")
     fun getUsers(
         @PathVariable groupId: Long,
@@ -98,7 +87,7 @@ class GroupController(
             throw ForbiddenException("You can't access this group")
         }
 
-        groupService.updateUser(groupId, userId, updateUserBody)
+        groupService.updateGroupUser(groupId, userId, updateUserBody)
     }
 
 

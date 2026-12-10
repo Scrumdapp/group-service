@@ -7,7 +7,6 @@ import com.scrumdapp.groupservice.dto.PartialUserDto
 import com.scrumdapp.groupservice.dto.UpdateGroupDto
 import com.scrumdapp.groupservice.dto.UpdateGroupUserDto
 import com.scrumdapp.groupservice.entities.GroupUsers
-import com.scrumdapp.groupservice.exceptions.BadRequestException
 import com.scrumdapp.groupservice.mappers.GroupMapper
 import com.scrumdapp.groupservice.repositories.GroupRepository
 import com.scrumdapp.groupservice.repositories.GroupUsersRepository
@@ -16,7 +15,6 @@ import com.scrumdapp.groupservice.exceptions.ForbiddenException
 import org.springframework.stereotype.Service
 import com.scrumdapp.groupservice.repositories.GroupFeatureRepository
 import com.scrumdapp.passportplugin.jwt.PassportContent
-import org.slf4j.LoggerFactory
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.oauth2.jwt.Jwt
 
@@ -26,10 +24,7 @@ class GroupService(
     private val groupUsersRepository: GroupUsersRepository,
     private val groupFeatureRepository: GroupFeatureRepository,
     private val userRequestService: UserRequestService,
-    private val inviteRequestService: InviteRequestService,
 ) {
-
-    private val logger = LoggerFactory.getLogger(this.javaClass)
 
     fun getAll(userId: Long): List<GroupResponseDto> {
         return groupUsersRepository.findByUserId(userId)
@@ -90,34 +85,30 @@ class GroupService(
         return GroupMapper.toResponseDto(saved)
     }
 
-    fun addUser(groupId: Long, userId: Long, safetyCode: String): GroupResponseDto {
+    fun addGroupUser(groupId: Long, userId: Long): GroupResponseDto {
         val group = groupRepository.findById(groupId)
             .orElseThrow { NotFoundException("Group with id $groupId not found") }
-
-        if (!validateInviteSafetyToken(safetyCode)) throw BadRequestException("Provided token is invalid")
-
-        val exists = groupUsersRepository.existsByGroupIdAndUserId(groupId, userId)
-
-        if (!exists) {
-            val groupUser = GroupUsers().apply {
-                this.userId = userId
-                this.group = group
-            }
-            groupUsersRepository.save(groupUser)
+        val groupUser = GroupUsers().apply {
+            this.userId = userId
+            this.group = group
         }
-        
+        groupUsersRepository.save(groupUser)
         return GroupMapper.toResponseDto(group)
     }
 
-    fun updateUser(groupId: Long, userId: Long, updateUserBody: UpdateGroupUserDto) {
+
+    fun updateGroupUser(groupId: Long, userId: Long, updateUserBody: UpdateGroupUserDto) {
         val groupUser = groupUsersRepository.findByGroupIdAndUserId(groupId, userId)
             .orElseThrow { NotFoundException("The user was not found") }
 
-        if  (updateUserBody.is_ghost != null) {
+        if (updateUserBody.is_ghost != null) {
             groupUser.isGhost = updateUserBody.is_ghost
         }
-
         groupUsersRepository.save(groupUser)
+    }
+
+    fun deleteGroupUser(groupId: Long, userId: Long) {
+        groupUsersRepository.deleteByUserIdAndGroupId(userId, groupId)
     }
 
     fun deactivate(groupId: Long, passport: PassportContent): Boolean {
@@ -132,12 +123,6 @@ class GroupService(
         groupRepository.save(existing)
 
         return true
-    }
-
-    private fun validateInviteSafetyToken(safetyCode: String): Boolean {
-        val jwt = SecurityContextHolder.getContext().authentication?.principal as? Jwt
-            ?: throw IllegalStateException("Auth principal couldn't be found or isn't a valid jwt.")
-        return inviteRequestService.validateInviteSafetyToken(jwt, safetyCode).valid
     }
 
     private fun fetchUsernames(ids: List<Long>): List<PartialUser> {

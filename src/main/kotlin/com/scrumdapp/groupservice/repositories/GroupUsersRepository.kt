@@ -15,5 +15,5 @@ interface GroupUsersRepository : JpaRepository<GroupUsers, Long> {
 
     fun findByGroupId(groupId: Long): List<GroupUsers>
 
-    fun existsByGroupIdAndUserId(groupId: Long, userId: Long): Boolean
+    fun deleteByUserIdAndGroupId(userId: Long, groupId: Long)
 }
